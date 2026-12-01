@@ -1,0 +1,9 @@
+program:
+  - op: load
+    arg: { B: 101, C: 617 }
+  - op: read
+    arg: { B: 58, C: 577, D: 161 }
+  - op: write
+    arg: { B: 816, C: 452 }
+  - op: sgn
+    arg: { B: 761, C: 200 }

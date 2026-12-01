@@ -1,5 +1,7 @@
+cat > run.sh <<'EOF'
 #!/usr/bin/env bash
 # Скрипт запуска ассемблера и интерпретатора УВМ.
-# Будет дополнен на этапах 1-5.
 
-python src/uvm_asm.py --help
+py src/uvm_asm.py tests/test_spec.yaml uvm-output.bin --test
+EOF
+chmod +x run.sh
