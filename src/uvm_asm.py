@@ -3,15 +3,27 @@
 import sys
 import yaml
 
+# Константы опкодов
 OP_LOAD = 12
 OP_READ = 14
 OP_WRITE = 50
 OP_SGN = 30
 
+# Строковые константы команд (для сравнений)
+CMD_LOAD = "load"
+CMD_READ = "read"
+CMD_WRITE = "write"
+CMD_SGN = "sgn"
+
+# Ожидаемые результаты для тестов
 EXPECT_LOAD = [0x4C, 0x19, 0x00, 0x40, 0x9A, 0x00]
 EXPECT_READ = [0x8E, 0x8E, 0x20, 0x01, 0x80, 0x50, 0x00, 0x00]
 EXPECT_WRITE = [0x32, 0xCC, 0x00, 0x00, 0x71, 0x00, 0x00]
 EXPECT_SGN = [0x5E, 0xBE, 0x00, 0x00, 0x32, 0x00, 0x00]
+
+# Константы для CLI
+MIN_ARGS = 3
+TEST_FLAG = "--test"
 
 
 def mask(n):
@@ -58,14 +70,14 @@ def parse_to_ir(program):
     for cmd in program:
         op = cmd["op"]
         arg = cmd["arg"]
-        if op == "load":
+        if op == CMD_LOAD:
             ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
-        elif op == "read":
+        elif op == CMD_READ:
             ir.append({"op": op, "b": arg["B"], "c": arg["C"],
                        "d": arg["D"]})
-        elif op == "write":
+        elif op == CMD_WRITE:
             ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
-        elif op == "sgn":
+        elif op == CMD_SGN:
             ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
         else:
             raise ValueError(f"Неизвестная команда: {op}")
@@ -76,13 +88,13 @@ def asm(program):
     """Транслирует промежуточное представление в машинный код."""
     mass = b""
     for cmd in program:
-        if cmd["op"] == "load":
+        if cmd["op"] == CMD_LOAD:
             mass += asm_const(cmd["b"], cmd["c"])
-        elif cmd["op"] == "read":
+        elif cmd["op"] == CMD_READ:
             mass += asm_read(cmd["b"], cmd["c"], cmd["d"])
-        elif cmd["op"] == "write":
+        elif cmd["op"] == CMD_WRITE:
             mass += asm_write(cmd["b"], cmd["c"])
-        elif cmd["op"] == "sgn":
+        elif cmd["op"] == CMD_SGN:
             mass += asm_sgn(cmd["b"], cmd["c"])
     return mass
 
@@ -103,14 +115,14 @@ def practice():
 
 def main():
     """Точка входа CLI-приложения ассемблера."""
-    if len(sys.argv) < 3:
+    if len(sys.argv) < MIN_ARGS:
         print("Использование: py uvm_asm.py <input.yaml> "
               "<output.bin> [--test]")
         sys.exit(1)
 
     input_path = sys.argv[1]
     output_path = sys.argv[2]
-    test_mode = "--test" in sys.argv
+    test_mode = TEST_FLAG in sys.argv
 
     if test_mode:
         practice()
