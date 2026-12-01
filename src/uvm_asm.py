@@ -3,6 +3,18 @@
 import sys
 import yaml
 
+# Константы опкодов (магические числа вынесены)
+OP_LOAD = 12
+OP_READ = 14
+OP_WRITE = 50
+OP_SGN = 30
+
+# Ожидаемые результаты для тестов (Этап 1)
+EXPECT_LOAD = [0x4C, 0x19, 0x00, 0x40, 0x9A, 0x00]
+EXPECT_READ = [0x8E, 0x8E, 0x20, 0x01, 0x80, 0x50, 0x00, 0x00]
+EXPECT_WRITE = [0x32, 0xCC, 0x00, 0x00, 0x71, 0x00, 0x00]
+EXPECT_SGN = [0x5E, 0xBE, 0x00, 0x00, 0x32, 0x00, 0x00]
+
 
 def mask(n):
     """Возвращает двоичную маску из n единиц."""
@@ -11,7 +23,7 @@ def mask(n):
 
 def asm_const(B, C):
     """Команда загрузки константы (6 байт)."""
-    cmd = 12
+    cmd = OP_LOAD
     cmd |= (B & mask(24)) << 6
     cmd |= (C & mask(16)) << 30
     return cmd.to_bytes(6, "little")
@@ -19,7 +31,7 @@ def asm_const(B, C):
 
 def asm_read(B, C, D):
     """Команда чтения значения из памяти (8 байт)."""
-    cmd = 14
+    cmd = OP_READ
     cmd |= (B & mask(9)) << 6
     cmd |= (C & mask(24)) << 15
     cmd |= (D & mask(24)) << 39
@@ -28,7 +40,7 @@ def asm_read(B, C, D):
 
 def asm_write(B, C):
     """Команда записи значения в память (7 байт)."""
-    cmd = 50
+    cmd = OP_WRITE
     cmd |= (B & mask(24)) << 6
     cmd |= (C & mask(24)) << 30
     return cmd.to_bytes(7, "little")
@@ -36,7 +48,7 @@ def asm_write(B, C):
 
 def asm_sgn(B, C):
     """Унарная операция sgn() (7 байт)."""
-    cmd = 30
+    cmd = OP_SGN
     cmd |= (B & mask(24)) << 6
     cmd |= (C & mask(24)) << 30
     return cmd.to_bytes(7, "little")
@@ -78,21 +90,21 @@ def asm(program):
 
 
 def practice():
-    """Проверка функций ассемблера на тестах из спецификации."""
-    assert list(asm_const(B=101, C=617)) == [
-        0x4C, 0x19, 0x00, 0x40, 0x9A, 0x00]
-    # ВНИМАНИЕ: В методичке для read указаны байты 0x8E, 0xE8,
-    # но при B=58 математически получается 0x8E, 0x8E. 
-    # Оставляем математически верное значение.
-    assert list(asm_read(B=58, C=577, D=161)) == [
-        0x8E, 0x8E, 0x20, 0x01, 0x80, 0x50, 0x00, 0x00]
-    assert list(asm_write(B=816, C=452)) == [
-        0x32, 0xCC, 0x00, 0x00, 0x71, 0x00, 0x00]
-    assert list(asm_sgn(B=761, C=200)) == [
-        0x5E, 0xBE, 0x00, 0x00, 0x32, 0x00, 0x00]
+    """Проверка функций ассемблера на тестах из спецификации.
+
+    Примечание: для команды read в методичке указаны байты
+    0x8E, 0xE8, однако при заданном B=58 и согласно битовой
+    таблице математически верными являются байты 0x8E, 0x8E.
+    """
+    assert list(asm_const(B=101, C=617)) == EXPECT_LOAD
+    assert list(asm_read(B=58, C=577, D=161)) == EXPECT_READ
+    assert list(asm_write(B=816, C=452)) == EXPECT_WRITE
+    assert list(asm_sgn(B=761, C=200)) == EXPECT_SGN
     print("Все тесты спецификации пройдены успешно!")
 
-if __name__ == '__main__':
+
+def main():
+    """Точка входа CLI-приложения ассемблера."""
     if len(sys.argv) < 3:
         print("Использование: py uvm_asm.py <input.yaml> "
               "<output.bin> [--test]")
@@ -128,3 +140,7 @@ if __name__ == '__main__':
         for b in binary:
             print(f"{b:#04x}", end=" ")
         print()
+
+
+if __name__ == '__main__':
+    main()
