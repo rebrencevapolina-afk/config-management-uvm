@@ -86,8 +86,17 @@ def execute(bytecode):
             data_memory[cmd["B"]] = data_memory[cmd["C"]]
             
         elif cmd["op"] == "sgn":
-            # Будет реализовано на Этапе 4
-            pass
+            # sgn(x) = 1, если x > 0
+            # sgn(x) = 0, если x == 0
+            # sgn(x) = -1, если x < 0 (но у нас беззнаковая УВМ, 
+            # поэтому этот случай не встретится без доп. кода)
+            val = data_memory[cmd["C"]]
+            if val > 0:
+                data_memory[cmd["B"]] = 1
+            elif val < 0:
+                data_memory[cmd["B"]] = -1
+            else:
+                data_memory[cmd["B"]] = 0
             
         offset += cmd["size"]
         

@@ -1,0 +1,22 @@
+program:
+  - op: load
+    arg: { B: 30, C: 0 }
+  - op: load
+    arg: { B: 31, C: 0 }
+  - op: load
+    arg: { B: 32, C: 0 }
+  - op: load
+    arg: { B: 33, C: 0 }
+  - op: load
+    arg: { B: 34, C: 0 }
+
+  - op: sgn
+    arg: { B: 30, C: 30 }
+  - op: sgn
+    arg: { B: 31, C: 31 }
+  - op: sgn
+    arg: { B: 32, C: 32 }
+  - op: sgn
+    arg: { B: 33, C: 33 }
+  - op: sgn
+    arg: { B: 34, C: 34 }
