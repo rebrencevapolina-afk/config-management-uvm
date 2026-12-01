@@ -3,13 +3,11 @@
 import sys
 import yaml
 
-# Константы опкодов (магические числа вынесены)
 OP_LOAD = 12
 OP_READ = 14
 OP_WRITE = 50
 OP_SGN = 30
 
-# Ожидаемые результаты для тестов (Этап 1)
 EXPECT_LOAD = [0x4C, 0x19, 0x00, 0x40, 0x9A, 0x00]
 EXPECT_READ = [0x8E, 0x8E, 0x20, 0x01, 0x80, 0x50, 0x00, 0x00]
 EXPECT_WRITE = [0x32, 0xCC, 0x00, 0x00, 0x71, 0x00, 0x00]
@@ -21,36 +19,36 @@ def mask(n):
     return 2 ** n - 1
 
 
-def asm_const(B, C):
+def asm_const(b, c):
     """Команда загрузки константы (6 байт)."""
     cmd = OP_LOAD
-    cmd |= (B & mask(24)) << 6
-    cmd |= (C & mask(16)) << 30
+    cmd |= (b & mask(24)) << 6
+    cmd |= (c & mask(16)) << 30
     return cmd.to_bytes(6, "little")
 
 
-def asm_read(B, C, D):
+def asm_read(b, c, d):
     """Команда чтения значения из памяти (8 байт)."""
     cmd = OP_READ
-    cmd |= (B & mask(9)) << 6
-    cmd |= (C & mask(24)) << 15
-    cmd |= (D & mask(24)) << 39
+    cmd |= (b & mask(9)) << 6
+    cmd |= (c & mask(24)) << 15
+    cmd |= (d & mask(24)) << 39
     return cmd.to_bytes(8, "little")
 
 
-def asm_write(B, C):
+def asm_write(b, c):
     """Команда записи значения в память (7 байт)."""
     cmd = OP_WRITE
-    cmd |= (B & mask(24)) << 6
-    cmd |= (C & mask(24)) << 30
+    cmd |= (b & mask(24)) << 6
+    cmd |= (c & mask(24)) << 30
     return cmd.to_bytes(7, "little")
 
 
-def asm_sgn(B, C):
+def asm_sgn(b, c):
     """Унарная операция sgn() (7 байт)."""
     cmd = OP_SGN
-    cmd |= (B & mask(24)) << 6
-    cmd |= (C & mask(24)) << 30
+    cmd |= (b & mask(24)) << 6
+    cmd |= (c & mask(24)) << 30
     return cmd.to_bytes(7, "little")
 
 
@@ -61,14 +59,14 @@ def parse_to_ir(program):
         op = cmd["op"]
         arg = cmd["arg"]
         if op == "load":
-            ir.append({"op": op, "B": arg["B"], "C": arg["C"]})
+            ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
         elif op == "read":
-            ir.append({"op": op, "B": arg["B"], "C": arg["C"],
-                       "D": arg["D"]})
+            ir.append({"op": op, "b": arg["B"], "c": arg["C"],
+                       "d": arg["D"]})
         elif op == "write":
-            ir.append({"op": op, "B": arg["B"], "C": arg["C"]})
+            ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
         elif op == "sgn":
-            ir.append({"op": op, "B": arg["B"], "C": arg["C"]})
+            ir.append({"op": op, "b": arg["B"], "c": arg["C"]})
         else:
             raise ValueError(f"Неизвестная команда: {op}")
     return ir
@@ -79,27 +77,27 @@ def asm(program):
     mass = b""
     for cmd in program:
         if cmd["op"] == "load":
-            mass += asm_const(cmd["B"], cmd["C"])
+            mass += asm_const(cmd["b"], cmd["c"])
         elif cmd["op"] == "read":
-            mass += asm_read(cmd["B"], cmd["C"], cmd["D"])
+            mass += asm_read(cmd["b"], cmd["c"], cmd["d"])
         elif cmd["op"] == "write":
-            mass += asm_write(cmd["B"], cmd["C"])
+            mass += asm_write(cmd["b"], cmd["c"])
         elif cmd["op"] == "sgn":
-            mass += asm_sgn(cmd["B"], cmd["C"])
+            mass += asm_sgn(cmd["b"], cmd["c"])
     return mass
 
 
 def practice():
     """Проверка функций ассемблера на тестах из спецификации.
 
-    Примечание: для команды read в методичке указаны байты
-    0x8E, 0xE8, однако при заданном B=58 и согласно битовой
-    таблице математически верными являются байты 0x8E, 0x8E.
+    Примечание: в методичке для read указаны байты 0x8E, 0xE8,
+    однако при заданном B=58 согласно битовой таблице
+    математически верными являются байты 0x8E, 0x8E.
     """
-    assert list(asm_const(B=101, C=617)) == EXPECT_LOAD
-    assert list(asm_read(B=58, C=577, D=161)) == EXPECT_READ
-    assert list(asm_write(B=816, C=452)) == EXPECT_WRITE
-    assert list(asm_sgn(B=761, C=200)) == EXPECT_SGN
+    assert list(asm_const(b=101, c=617)) == EXPECT_LOAD
+    assert list(asm_read(b=58, c=577, d=161)) == EXPECT_READ
+    assert list(asm_write(b=816, c=452)) == EXPECT_WRITE
+    assert list(asm_sgn(b=761, c=200)) == EXPECT_SGN
     print("Все тесты спецификации пройдены успешно!")
 
 

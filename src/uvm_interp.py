@@ -3,20 +3,22 @@
 import sys
 import json
 
-# Константы опкодов
 OP_LOAD = 12
 OP_READ = 14
 OP_WRITE = 50
 OP_SGN = 30
 
-# Константы размеров команд в байтах
 SIZE_LOAD = 6
 SIZE_READ = 8
 SIZE_WRITE = 7
 SIZE_SGN = 7
 
-# Размер памяти данных (условно 100 ячеек)
 MEMORY_SIZE = 100
+
+SGN_POSITIVE = 1
+SGN_NEGATIVE = -1
+SGN_ZERO = 0
+ZERO_VALUE = 0
 
 
 def mask(n):
@@ -26,46 +28,46 @@ def mask(n):
 
 def decode_instruction(data, offset):
     """Декодирует одну инструкцию из байтового массива."""
-    # Читаем первые 6 бит для определения опкода
     op = data[offset] & mask(6)
     
     if op == OP_LOAD:
         size = SIZE_LOAD
-        # Собираем байты в целое число (little-endian)
         chunk = int.from_bytes(data[offset:offset + size], 'little')
-        B = (chunk >> 6) & mask(24)
-        C = (chunk >> 30) & mask(16)
-        return {"op": "load", "B": B, "C": C, "size": size}
+        b = (chunk >> 6) & mask(24)
+        c = (chunk >> 30) & mask(16)
+        return {"op": "load", "b": b, "c": c, "size": size}
         
     elif op == OP_READ:
         size = SIZE_READ
         chunk = int.from_bytes(data[offset:offset + size], 'little')
-        B = (chunk >> 6) & mask(9)
-        C = (chunk >> 15) & mask(24)
-        D = (chunk >> 39) & mask(24)
-        return {"op": "read", "B": B, "C": C, "D": D, "size": size}
+        b = (chunk >> 6) & mask(9)
+        c = (chunk >> 15) & mask(24)
+        d = (chunk >> 39) & mask(24)
+        return {"op": "read", "b": b, "c": c, "d": d, "size": size}
         
     elif op == OP_WRITE:
         size = SIZE_WRITE
         chunk = int.from_bytes(data[offset:offset + size], 'little')
-        B = (chunk >> 6) & mask(24)
-        C = (chunk >> 30) & mask(24)
-        return {"op": "write", "B": B, "C": C, "size": size}
+        b = (chunk >> 6) & mask(24)
+        c = (chunk >> 30) & mask(24)
+        return {"op": "write", "b": b, "c": c, "size": size}
         
     elif op == OP_SGN:
         size = SIZE_SGN
         chunk = int.from_bytes(data[offset:offset + size], 'little')
-        B = (chunk >> 6) & mask(24)
-        C = (chunk >> 30) & mask(24)
-        return {"op": "sgn", "B": B, "C": C, "size": size}
+        b = (chunk >> 6) & mask(24)
+        c = (chunk >> 30) & mask(24)
+        return {"op": "sgn", "b": b, "c": c, "size": size}
         
     else:
         raise ValueError(f"Неизвестный опкод: {op}")
 
 
 def execute(bytecode):
-    """Основной цикл интерпретации."""
-    # Память данных (список из 100 нулей)
+    """Основной цикл интерпретации.
+
+    Реализует операции с памятью и унарную операцию sgn.
+    """
     data_memory = [0] * MEMORY_SIZE
     offset = 0
     
@@ -73,30 +75,23 @@ def execute(bytecode):
         cmd = decode_instruction(bytecode, offset)
         
         if cmd["op"] == "load":
-            # Результат: значение в памяти по адресу B = константа C
-            data_memory[cmd["B"]] = cmd["C"]
+            data_memory[cmd["b"]] = cmd["c"]
             
         elif cmd["op"] == "read":
-            # Операнд: память[C] + B. Результат: память[D]
-            addr = data_memory[cmd["C"]] + cmd["B"]
-            data_memory[cmd["D"]] = data_memory[addr]
+            addr = data_memory[cmd["c"]] + cmd["b"]
+            data_memory[cmd["d"]] = data_memory[addr]
             
         elif cmd["op"] == "write":
-            # Операнд: память[C]. Результат: память[B]
-            data_memory[cmd["B"]] = data_memory[cmd["C"]]
+            data_memory[cmd["b"]] = data_memory[cmd["c"]]
             
         elif cmd["op"] == "sgn":
-            # sgn(x) = 1, если x > 0
-            # sgn(x) = 0, если x == 0
-            # sgn(x) = -1, если x < 0 (но у нас беззнаковая УВМ, 
-            # поэтому этот случай не встретится без доп. кода)
-            val = data_memory[cmd["C"]]
-            if val > 0:
-                data_memory[cmd["B"]] = 1
-            elif val < 0:
-                data_memory[cmd["B"]] = -1
+            val = data_memory[cmd["c"]]
+            if val > ZERO_VALUE:
+                data_memory[cmd["b"]] = SGN_POSITIVE
+            elif val < ZERO_VALUE:
+                data_memory[cmd["b"]] = SGN_NEGATIVE
             else:
-                data_memory[cmd["B"]] = 0
+                data_memory[cmd["b"]] = SGN_ZERO
             
         offset += cmd["size"]
         
@@ -105,7 +100,6 @@ def execute(bytecode):
 
 def dump_memory_json(memory, start_addr, end_addr, filename):
     """Сохраняет диапазон памяти в файл формата JSON."""
-    # Ограничиваем диапазон размерами памяти
     end = min(end_addr, len(memory))
     dump_data = {}
     
@@ -133,10 +127,7 @@ def main():
 
     print(f"Загружено байтов: {len(bytecode)}")
     
-    # Выполняем программу
     final_memory = execute(bytecode)
-    
-    # Сохраняем дамп памяти
     dump_memory_json(final_memory, start_addr, end_addr, output_path)
     print(f"Дамп памяти сохранен в {output_path}")
 
