@@ -3,25 +3,21 @@
 import sys
 import yaml
 
-# Константы опкодов
 OP_LOAD = 12
 OP_READ = 14
 OP_WRITE = 50
 OP_SGN = 30
 
-# Строковые константы команд (для сравнений)
 CMD_LOAD = "load"
 CMD_READ = "read"
 CMD_WRITE = "write"
 CMD_SGN = "sgn"
 
-# Ожидаемые результаты для тестов
 EXPECT_LOAD = [0x4C, 0x19, 0x00, 0x40, 0x9A, 0x00]
 EXPECT_READ = [0x8E, 0x8E, 0x20, 0x01, 0x80, 0x50, 0x00, 0x00]
 EXPECT_WRITE = [0x32, 0xCC, 0x00, 0x00, 0x71, 0x00, 0x00]
 EXPECT_SGN = [0x5E, 0xBE, 0x00, 0x00, 0x32, 0x00, 0x00]
 
-# Константы для CLI
 MIN_ARGS = 3
 TEST_FLAG = "--test"
 
